@@ -46,10 +46,14 @@ const (
 	SheetExpressions = "expressions" // the same face in several moods, head and shoulders
 	SheetOutfit      = "outfit"      // the costume shown clearly, front and back
 	SheetParts       = "parts"       // accessories and props laid out singly
+	// SheetParts2 is a second props sheet, for props that only some scenes call for (2026-12-02).
+	// Akari's everyday accessories (headphones, boots) and her floating armor plates are separate
+	// sheets, so a calm cover can attach the first without bringing armor into the picture.
+	SheetParts2 = "parts2"
 )
 
 // sheetKinds lists every supplementary sheet kind, in the order they are usually generated.
-var sheetKinds = []string{SheetExpressions, SheetOutfit, SheetParts}
+var sheetKinds = []string{SheetExpressions, SheetOutfit, SheetParts, SheetParts2}
 
 // SheetKinds returns every supplementary sheet kind (a copy, so a caller cannot change what
 // validation accepts).

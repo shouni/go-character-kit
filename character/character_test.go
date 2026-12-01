@@ -323,13 +323,16 @@ func TestSheetsAreLookedUpByKind(t *testing.T) {
 	t.Parallel()
 
 	chars, err := ParseCharacters([]byte(`[{"id":"akari","name":"Akari","visual_cues":["silver hair"],
-		"reference_url":"gs://b/akari.png","sheets":{"parts":"gs://b/akari-parts.png"}}]`))
+		"reference_url":"gs://b/akari.png","sheets":{"parts":"gs://b/akari-parts.png","parts2":"gs://b/akari-armor.png"}}]`))
 	if err != nil {
 		t.Fatalf("ParseCharacters() error = %v", err)
 	}
 	char := chars.GetCharacter("akari")
 	if got := char.SheetURL(SheetParts); got != "gs://b/akari-parts.png" {
 		t.Errorf("SheetURL(parts) = %q", got)
+	}
+	if got := char.SheetURL(SheetParts2); got != "gs://b/akari-armor.png" {
+		t.Errorf("SheetURL(parts2) = %q", got)
 	}
 	if got := char.SheetURL(SheetExpressions); got != "" {
 		t.Errorf("SheetURL(expressions) = %q, want empty for a sheet not drawn yet", got)
@@ -431,7 +434,7 @@ func TestNewCharactersValidation(t *testing.T) {
 		{
 			name:    "unknown sheets kind",
 			list:    base(func(l []Character) { l[0].Sheets = map[string]string{"part": "gs://bucket/p.png"} }),
-			wantErr: `unknown sheets kind (id: zundamon, kind: "part"): use one of expressions, outfit, parts`,
+			wantErr: `unknown sheets kind (id: zundamon, kind: "part"): use one of expressions, outfit, parts, parts2`,
 		},
 		{
 			name:    "sheets empty URL",

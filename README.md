@@ -65,7 +65,7 @@ Characters are defined as a JSON array.
 | `visual_cues` | ✅ | Visual traits injected into the generation prompt. |
 | `reference_url` | - | Reference image URL for consistency (the default fallback). Accepts `gs://...` and the like. Leave it out for a new character that has no image yet: her first design sheet is drawn from `visual_cues` alone, and `ReferenceURLFor` returns `""`. |
 | `reference_urls` | - | Reference image URLs keyed by an aspect-ratio string such as `"16:9"`. `ReferenceURLFor` prefers the entry matching the aspect ratio being generated. |
-| `sheets` | - | Supplementary design sheets keyed by kind: `expressions` (the same face in several moods), `outfit` (the costume, front and back), `parts` (accessories laid out singly). They sit beside `reference_url`, the full-body identity anchor, and `SheetURL(kind)` returns `""` for one not drawn yet. Any other key is rejected. |
+| `sheets` | - | Supplementary design sheets keyed by kind: `expressions` (the same face in several moods), `outfit` (the costume, front and back), `parts` (accessories laid out singly), `parts2` (a second props sheet, for props only some scenes call for). They sit beside `reference_url`, the full-body identity anchor, and `SheetURL(kind)` returns `""` for one not drawn yet. Any other key is rejected. |
 | `seed` | - | An optional generation seed tied to the character. |
 | `is_default` | - | The default character used for fallback. At most one may be set. |
 
@@ -161,7 +161,7 @@ overridden := chars.WithSeedOverride("zundamon", 999)
 * Duplicate IDs, compared case-insensitively
 * Malformed aspect-ratio keys in `reference_urls` (only the `"16:9"` form is allowed, which catches typos such as `"16x9"`)
 * Empty URLs in `reference_urls`
-* Unknown keys in `sheets` (only `expressions` / `outfit` / `parts`), and empty or padded URLs in it
+* Unknown keys in `sheets` (only `expressions` / `outfit` / `parts` / `parts2`), and empty or padded URLs in it
 * More than one `is_default` (the offending IDs are listed in the error message)
 
 ---
