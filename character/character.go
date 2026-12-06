@@ -47,8 +47,8 @@ const (
 	SheetOutfit      = "outfit"      // the costume shown clearly, front and back
 	SheetParts       = "parts"       // accessories and props laid out singly
 	// SheetParts2 is a second props sheet, for props that only some scenes call for (2026-12-02).
-	// Akari's everyday accessories (headphones, boots) and her floating armor plates are separate
-	// sheets, so a calm cover can attach the first without bringing armor into the picture.
+	// A character's everyday accessories and her scene-specific props (such as armor) are separate
+	// sheets, so a calm picture can attach the first without bringing the props into it.
 	SheetParts2 = "parts2"
 )
 
