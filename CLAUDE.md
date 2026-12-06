@@ -40,7 +40,8 @@ workflow's defaults (build / vet / gofmt / race test, golangci-lint, govulncheck
 Two packages, at the repository root — no `pkg/` prefix.
 
 - **`character`** — the data model (`Character`), the validated collection (`Characters`), JSON
-  parsing, and the lookup helpers. Depends on nothing.
+  parsing, the lookup helpers, and `Live`, the holder that swaps in a reloaded roster
+  (`live.go`). Depends on nothing.
 - **`assets`** — one function, `LoadCharacters()`, over a `go:embed`-ed
   `assets/characters/characters.json`. It is a separate package **because the embedded roster is a
   convenience, not part of the model**: a consumer supplying its own JSON imports `character` only
@@ -57,6 +58,20 @@ Two packages, at the repository root — no `pkg/` prefix.
   reference URL a pipeline read at panel 1 are the same ones it reads at panel 12. `WithSeedOverride`
   follows the same rule — it derives a **new** collection through `newValidated` rather than mutating
   the receiver, and returns the receiver unchanged when the ID does not match.
+- **Reloading swaps the pointer, never the collection** (`Live`, v1.6.0). Services that read a
+  shared `characters.json` used to need a restart to see an edit; `Live` holds an
+  `atomic.Pointer[Characters]` and `Reload` / `Watch` replace it when the source's bytes change.
+  It keeps the immutability rule above intact: a run calls `Current()` once and keeps that
+  `*Characters`, so panel 1 and panel 12 still read the same roster even when a reload lands in
+  between. **The kit still does no I/O**: the caller passes a `Source` (`func(ctx) ([]byte,
+  error)`) that reads wherever the roster lives, and the kit only compares bytes and parses.
+  Identical bytes skip the parse (and keep the pointer, so a caller caching per roster can
+  compare pointers). **A failed read or parse keeps the last good roster** and is reported
+  through `OnReloadError` on every check until fixed, because a typo in a shared file must not
+  take characters away from a running service; only `LoadLive`'s initial load is strict, since a
+  process with no roster has nothing to fall back to. `NewLive` (no source) never reloads, so a
+  consumer takes a `*Live` whether the roster is fixed or not, and `Watch` returns at once for it
+  or for a non-positive interval, so callers can start it unconditionally.
 - **"Not found" is decided by the type, not by every caller.** `GetCharacterWithDefault` falls back
   to the `is_default` character for an unknown or empty ID, so consumers do not each write a nil
   check plus their own answer to "then who?". `GetCharacter` still returns `nil` for callers that

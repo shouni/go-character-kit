@@ -28,6 +28,8 @@ It keeps each character's **seed**, **reference asset URLs**, **visual cues / ap
   * Lookup by ID (case-insensitive), fallback to the default character when no ID is given, per-aspect-ratio reference URL resolution (`ReferenceURLFor`), and derivation of a collection with a replaced seed (`WithSeedOverride`).
 * **🛡 Validation First**:
   * Configuration mistakes are caught at parse time (see [Validation](#-validation)).
+* **🔄 Live Reload Without I/O**:
+  * `Live` holds the current roster for a long-running process and swaps it when the definitions change, keeping the last good roster when a read or parse fails. The kit still does no I/O: the caller supplies the bytes.
 * **📦 Embedded Character Assets**:
   * The `assets` package loads the character definition JSON bundled with the repository as `go:embed`-ed data.
 
@@ -138,6 +140,36 @@ char.ReferenceURLFor("9:16")           // reference URL for the aspect ratio; re
 // Derive a new collection with only zundamon's seed replaced (the original is unchanged)
 overridden := chars.WithSeedOverride("zundamon", 999)
 ```
+
+### 5. Reload a shared roster while the process runs
+
+`Live` lets a long-running service pick up an edited definition file without a restart. The kit reads nothing itself: you hand it a `Source`, a function that returns the current JSON bytes from wherever the roster lives.
+
+```go
+source := func(ctx context.Context) ([]byte, error) {
+	return readRosterFromYourStore(ctx) // your bucket, file or config service
+}
+
+// The initial load is strict: a read or parse failure is returned.
+live, err := character.LoadLive(ctx, source)
+if err != nil {
+	log.Fatal(err)
+}
+
+// Check every five minutes until ctx is done. Run it with the process's root context.
+go live.Watch(ctx, 5*time.Minute,
+	character.OnReloadError(func(err error) { slog.Warn("roster reload failed", "error", err) }),
+	character.OnReload(func(c *character.Characters) { slog.Info("roster reloaded", "count", c.Len()) }),
+)
+
+// Per run or request: take one snapshot and use it throughout.
+chars := live.Current()
+```
+
+* **Unchanged bytes are not parsed again.** The source is still read on every check; `Reload` compares the bytes with the ones the current roster came from.
+* **A failed read or parse keeps the last good roster** and is reported to `OnReloadError` on every check until fixed. Only `LoadLive` is strict.
+* **Each roster stays immutable.** A reload replaces the pointer `Live` holds, never a `*Characters` already handed out, so a run that calls `Current` once sees the same characters from its first step to its last.
+* **`NewLive(chars)` never reloads** (`Reload` and `Watch` do nothing), for a fixed roster such as the embedded one, so consumers can take a `*Live` either way. `Watch` also returns at once for a zero or negative interval, and every method is nil-receiver safe.
 
 ---
 
