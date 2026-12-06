@@ -28,6 +28,8 @@
   * ID 検索（大小文字を吸収）、未指定時のデフォルトキャラクター fallback、アスペクト比別参照URLの解決（`ReferenceURLFor`）、Seed差し替え済み集合の派生（`WithSeedOverride`）を提供します。
 * **🛡 Validation First**:
   * 設定ミスをパース時に検出します（詳細は[バリデーション](#-バリデーション-validation)）。
+* **🔄 Live Reload Without I/O**:
+  * `Live` は常駐プロセスの現在のロスターを持ち、定義が変わったら差し替えます。読み込みやパースに失敗したときは最後に読めたロスターを使い続けます。キット自身は I/O を行わず、バイト列は呼び出し側が渡します。
 * **📦 Embedded Character Assets**:
   * `assets` パッケージから、リポジトリ同梱のキャラクター定義JSONを `go:embed` されたデータとして読み込めます。
 
@@ -138,6 +140,36 @@ char.ReferenceURLFor("9:16")           // アスペクト比に合う参照URL�
 // zundamon の Seed だけ差し替えた新しい集合を派生（元の集合は不変）
 overridden := chars.WithSeedOverride("zundamon", 999)
 ```
+
+### 5. 共有のロスターを稼働中に読み直す
+
+`Live` を使うと、常駐サービスが再起動なしで定義ファイルの変更を拾えます。キット自身は何も読みません。ロスターの置き場所から現在の JSON を返す関数 `Source` を渡します。
+
+```go
+source := func(ctx context.Context) ([]byte, error) {
+	return readRosterFromYourStore(ctx) // バケット、ファイル、設定サービスなど
+}
+
+// 初回の読み込みは厳格です。読めない・パースできないときはエラーを返します。
+live, err := character.LoadLive(ctx, source)
+if err != nil {
+	log.Fatal(err)
+}
+
+// ctx が終わるまで 5 分ごとに確認します。プロセスのルートコンテキストで動かします。
+go live.Watch(ctx, 5*time.Minute,
+	character.OnReloadError(func(err error) { slog.Warn("roster reload failed", "error", err) }),
+	character.OnReload(func(c *character.Characters) { slog.Info("roster reloaded", "count", c.Len()) }),
+)
+
+// 実行・リクエストごとに 1 回だけスナップショットを取り、最後までそれを使います。
+chars := live.Current()
+```
+
+* **バイト列が変わっていなければパースし直しません。** 確認のたびに `Source` は読みますが、`Reload` は現在のロスターの元になったバイト列と比べます。
+* **読み込みやパースに失敗したら、最後に読めたロスターを使い続けます。** 失敗は直るまで確認のたびに `OnReloadError` へ渡ります。厳格なのは `LoadLive` だけです。
+* **個々のロスターは不変のままです。** 読み直しで差し替わるのは `Live` が持つポインタで、渡し済みの `*Characters` は変わりません。`Current` を 1 回だけ呼んだ実行は、最初の段から最後の段まで同じキャラクターを見ます。
+* **`NewLive(chars)` は読み直しません**（`Reload` も `Watch` も何もしません）。組み込みの定義のように固定のロスター用で、利用側はどちらの場合も `*Live` を受け取れます。`Watch` は間隔が 0 以下でもすぐに戻り、すべてのメソッドは nil レシーバーでも安全です。
 
 ---
 
