@@ -307,11 +307,11 @@ func TestCharacterReferenceURLForNilCharacterReturnsEmpty(t *testing.T) {
 func TestCharacterWithoutReferenceImageIsAccepted(t *testing.T) {
 	t.Parallel()
 
-	chars, err := ParseCharacters([]byte(`[{"id":"akari","name":"Akari","visual_cues":["silver hair"]}]`))
+	chars, err := ParseCharacters([]byte(`[{"id":"newcomer","name":"Newcomer","visual_cues":["silver hair"]}]`))
 	if err != nil {
 		t.Fatalf("ParseCharacters() error = %v, want a character without reference_url accepted", err)
 	}
-	char := chars.GetCharacter("akari")
+	char := chars.GetCharacter("newcomer")
 	for _, ratio := range []string{"", "16:9"} {
 		if got := char.ReferenceURLFor(ratio); got != "" {
 			t.Errorf("ReferenceURLFor(%q) = %q, want empty", ratio, got)
@@ -322,16 +322,16 @@ func TestCharacterWithoutReferenceImageIsAccepted(t *testing.T) {
 func TestSheetsAreLookedUpByKind(t *testing.T) {
 	t.Parallel()
 
-	chars, err := ParseCharacters([]byte(`[{"id":"akari","name":"Akari","visual_cues":["silver hair"],
-		"reference_url":"gs://b/akari.png","sheets":{"parts":"gs://b/akari-parts.png","parts2":"gs://b/akari-armor.png"}}]`))
+	chars, err := ParseCharacters([]byte(`[{"id":"newcomer","name":"Newcomer","visual_cues":["silver hair"],
+		"reference_url":"gs://b/newcomer.png","sheets":{"parts":"gs://b/newcomer-parts.png","parts2":"gs://b/newcomer-armor.png"}}]`))
 	if err != nil {
 		t.Fatalf("ParseCharacters() error = %v", err)
 	}
-	char := chars.GetCharacter("akari")
-	if got := char.SheetURL(SheetParts); got != "gs://b/akari-parts.png" {
+	char := chars.GetCharacter("newcomer")
+	if got := char.SheetURL(SheetParts); got != "gs://b/newcomer-parts.png" {
 		t.Errorf("SheetURL(parts) = %q", got)
 	}
-	if got := char.SheetURL(SheetParts2); got != "gs://b/akari-armor.png" {
+	if got := char.SheetURL(SheetParts2); got != "gs://b/newcomer-armor.png" {
 		t.Errorf("SheetURL(parts2) = %q", got)
 	}
 	if got := char.SheetURL(SheetExpressions); got != "" {
@@ -345,7 +345,7 @@ func TestSheetsAreLookedUpByKind(t *testing.T) {
 	// the collection is read-only: changing what All returns does not reach it
 	all := chars.All()
 	all[0].Sheets[SheetParts] = "mutated"
-	if got := chars.GetCharacter("akari").SheetURL(SheetParts); got != "gs://b/akari-parts.png" {
+	if got := chars.GetCharacter("newcomer").SheetURL(SheetParts); got != "gs://b/newcomer-parts.png" {
 		t.Errorf("SheetURL after mutating All() = %q, want the original", got)
 	}
 
