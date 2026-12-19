@@ -116,8 +116,10 @@ Two packages, at the repository root — no `pkg/` prefix.
 - **ID matching is case-insensitive** (`byID` is keyed on the lower-cased ID, and duplicates that
   differ only in case are rejected at construction). IDs arrive from AI output and hand-written
   JSON alike, so a case difference should not decide who gets drawn.
-- **`Seed` is `*int64`, not a bare `int64`.** Nil means "this character pins no seed", which the
-  consuming kit's seed-resolution chain must be able to tell apart from a real seed of 0.
+- **`Seed` is `*int64`, not a bare `int64`.** Nil means "this character pins no seed", which a
+  consumer must be able to tell apart from a real seed of 0 (to pick its own seed instead). Whether
+  to send a registered seed at all is the consumer's call, not this module's: some image models
+  refuse seeds, so the comic pipeline stopped sending them, while other consumers still use them.
 
 ## Conventions
 
