@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	rosterOne = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"]}]`
-	rosterTwo = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"]},` +
-		`{"id":"metan","name":"Metan","visual_cues":["purple hair"]}]`
+	rosterOne = `[{"id":"sora","name":"Sora","visual_cues":["light brown hair"]}]`
+	rosterTwo = `[{"id":"sora","name":"Sora","visual_cues":["light brown hair"]},` +
+		`{"id":"riku","name":"Riku","visual_cues":["black hair"]}]`
 )
 
 // fakeSource is a Source whose answer the test changes between reads.
@@ -57,7 +57,7 @@ func mustLoadLive(t *testing.T, src *fakeSource) *Live {
 func TestLoadLiveIsStrict(t *testing.T) {
 	for name, src := range map[string]*fakeSource{
 		"read failure":  {err: errors.New("bucket unreachable")},
-		"parse failure": {data: `[{"id":"zundamon","name":"Zundamon","sead":1}]`},
+		"parse failure": {data: `[{"id":"sora","name":"Sora","sead":1}]`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if live, err := LoadLive(context.Background(), src.read); err == nil {
@@ -87,7 +87,7 @@ func TestLiveReloadSwapsOnChange(t *testing.T) {
 		t.Errorf("Len() after reload = %d, want 2", got)
 	}
 	// A snapshot taken before the reload is not touched by it.
-	if before.Len() != 1 || before.GetCharacter("metan") != nil {
+	if before.Len() != 1 || before.GetCharacter("riku") != nil {
 		t.Error("a snapshot taken before Reload changed")
 	}
 }
@@ -99,7 +99,7 @@ func TestLiveReloadKeepsLastGoodRosterOnFailure(t *testing.T) {
 
 	for name, set := range map[string]func(){
 		"read failure":  func() { src.set("", errors.New("bucket unreachable")) },
-		"parse failure": func() { src.set(`[{"id":"zundamon"}]`, nil) },
+		"parse failure": func() { src.set(`[{"id":"sora"}]`, nil) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			set()

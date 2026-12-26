@@ -42,17 +42,17 @@
 ```json
 [
   {
-    "id": "zundamon",
-    "name": "Zundamon",
+    "id": "sora",
+    "name": "Sora",
     "seed": 10001,
-    "reference_url": "gs://bucket/zundamon.png",
+    "reference_url": "gs://bucket/sora.png",
     "reference_urls": {
-      "16:9": "gs://bucket/zundamon-16x9.png",
-      "9:16": "gs://bucket/zundamon-9x16.png"
+      "16:9": "gs://bucket/sora-16x9.png",
+      "9:16": "gs://bucket/sora-9x16.png"
     },
     "visual_cues": [
-      "vibrant emerald green hair",
-      "soybean earmuffs",
+      "short light brown hair",
+      "plain navy jacket",
       "strictly following the design from reference"
     ]
   }
@@ -117,10 +117,10 @@ import (
 func main() {
 	chars, err := character.ParseCharacters([]byte(`[
 		{
-			"id": "zundamon",
-			"name": "Zundamon",
-			"reference_url": "gs://bucket/zundamon.png",
-			"visual_cues": ["green hair"],
+			"id": "sora",
+			"name": "Sora",
+			"reference_url": "gs://bucket/sora.png",
+			"visual_cues": ["short light brown hair"],
 			"seed": 10001
 		}
 	]`))
@@ -128,7 +128,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	char := chars.GetCharacter("ZUNDAMON")
+	char := chars.GetCharacter("SORA")
 	if char == nil {
 		log.Fatal("character not found")
 	}
@@ -141,10 +141,10 @@ func main() {
 ```go
 chars, err := character.NewCharacters([]character.Character{
 	{
-		ID:           "zundamon",
-		Name:         "Zundamon",
-		ReferenceURL: "gs://bucket/zundamon.png",
-		VisualCues:   []string{"green hair"},
+		ID:           "sora",
+		Name:         "Sora",
+		ReferenceURL: "gs://bucket/sora.png",
+		VisualCues:   []string{"short light brown hair"},
 	},
 })
 ```
@@ -160,12 +160,12 @@ chars, err := assets.LoadCharacters() // import "github.com/shouni/go-character-
 ```go
 chars.Len()                            // キャラクター数
 chars.All()                            // 定義順の一覧（コピー）
-chars.GetCharacter("ZUNDAMON")         // 大小文字を無視したID検索。無ければ nil
+chars.GetCharacter("SORA")             // 大小文字を無視したID検索。無ければ nil
 chars.GetCharacter("hero@winter")      // 装いを着たキャラクター。なければ nil
 char.ReferenceURLFor("9:16")           // アスペクト比に合う参照URL。無ければ reference_url
 
-// zundamon の Seed だけ差し替えた新しい集合を派生（元の集合は不変）
-overridden := chars.WithSeedOverride("zundamon", 999)
+// sora の Seed だけ差し替えた新しい集合を派生（元の集合は不変）
+overridden := chars.WithSeedOverride("sora", 999)
 ```
 
 ### 5. 共有のロスターを稼働中に読み直す
