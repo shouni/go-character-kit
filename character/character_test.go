@@ -17,7 +17,6 @@ func validList() []Character {
 			},
 			VisualCues: []string{"green hair"},
 			Seed:       &seed,
-			IsDefault:  true,
 		},
 		{
 			ID:           "metan",
@@ -51,18 +50,12 @@ func TestNewCharactersBuildsListAndLookup(t *testing.T) {
 	if got := chars.GetCharacter("ZUNDAMON"); got == nil || got.ID != "zundamon" {
 		t.Fatalf("GetCharacter(\"ZUNDAMON\") = %+v, want zundamon", got)
 	}
-	def := chars.GetDefault()
-	if def == nil || def.ID != "zundamon" {
-		t.Fatalf("GetDefault() = %+v, want zundamon", def)
+	if got := chars.GetCharacter("zundamon"); got.Seed == nil || *got.Seed != 10001 {
+		t.Fatalf("Seed = %v, want 10001", got.Seed)
 	}
-	if def.Seed == nil || *def.Seed != 10001 {
-		t.Fatalf("GetDefault().Seed = %v, want 10001", def.Seed)
-	}
-	if got := chars.GetCharacterWithDefault("metan"); got == nil || got.ID != "metan" {
-		t.Fatalf("GetCharacterWithDefault(\"metan\") = %+v, want metan", got)
-	}
-	if got := chars.GetCharacterWithDefault(""); got == nil || got.ID != "zundamon" {
-		t.Fatalf("GetCharacterWithDefault(\"\") = %+v, want default zundamon", got)
+	// There is no stand-in: an empty or unknown ID must not come back as somebody else.
+	if got := chars.GetCharacter(""); got != nil {
+		t.Fatalf("GetCharacter(\"\") = %+v, want nil", got)
 	}
 	if got := chars.GetCharacter("unknown"); got != nil {
 		t.Fatalf("GetCharacter(\"unknown\") = %+v, want nil", got)
@@ -79,8 +72,7 @@ func TestParseCharactersBuildsListAndLookup(t *testing.T) {
 			"reference_url": "gs://bucket/zundamon.png",
 			"reference_urls": {"16:9": "gs://bucket/zundamon-16x9.png"},
 			"visual_cues": ["green hair"],
-			"seed": 10001,
-			"is_default": true
+			"seed": 10001
 		}
 	]`))
 	if err != nil {
@@ -93,12 +85,8 @@ func TestParseCharactersBuildsListAndLookup(t *testing.T) {
 	if got := chars.GetCharacter("ZUNDAMON"); got == nil || got.ID != "zundamon" {
 		t.Fatalf("GetCharacter(\"ZUNDAMON\") = %+v, want zundamon", got)
 	}
-	def := chars.GetDefault()
-	if def == nil || def.ID != "zundamon" || def.Seed == nil || *def.Seed != 10001 {
-		t.Fatalf("GetDefault() = %+v, want zundamon with seed 10001", def)
-	}
-	if got := chars.GetCharacterWithDefault(""); got == nil || got.ID != "zundamon" {
-		t.Fatalf("GetCharacterWithDefault(\"\") = %+v, want default zundamon", got)
+	if got := chars.GetCharacter("zundamon"); got.Seed == nil || *got.Seed != 10001 {
+		t.Fatalf("Seed = %v, want 10001", got.Seed)
 	}
 }
 
@@ -189,9 +177,9 @@ func TestAccessorsReturnCopies(t *testing.T) {
 	got.VisualCues[0] = "mutated"
 	*got.Seed = -1
 
-	def := chars.GetDefault()
+	def := chars.GetCharacter("zundamon")
 	if def.Name != "Zundamon" || def.VisualCues[0] != "green hair" || *def.Seed != 10001 {
-		t.Errorf("GetDefault() = %+v, want unmodified zundamon", def)
+		t.Errorf("GetCharacter() = %+v, want unmodified zundamon", def)
 	}
 	if name := chars.All()[0].Name; name != "Zundamon" {
 		t.Errorf("All()[0].Name = %q, want Zundamon", name)
@@ -242,12 +230,6 @@ func TestNilReceiverSafety(t *testing.T) {
 	}
 	if got := chars.GetCharacter("zundamon"); got != nil {
 		t.Errorf("GetCharacter() = %v, want nil", got)
-	}
-	if got := chars.GetDefault(); got != nil {
-		t.Errorf("GetDefault() = %v, want nil", got)
-	}
-	if got := chars.GetCharacterWithDefault("zundamon"); got != nil {
-		t.Errorf("GetCharacterWithDefault() = %v, want nil", got)
 	}
 	if got := chars.WithSeedOverride("zundamon", 1); got != nil {
 		t.Errorf("WithSeedOverride() = %v, want nil", got)
@@ -445,11 +427,6 @@ func TestNewCharactersValidation(t *testing.T) {
 			name:    "sheets URL with surrounding whitespace",
 			list:    base(func(l []Character) { l[0].Sheets = map[string]string{SheetOutfit: " gs://bucket/o.png"} }),
 			wantErr: "sheets URL has leading or trailing whitespace",
-		},
-		{
-			name:    "multiple defaults",
-			list:    base(func(l []Character) { l[1].IsDefault = true }),
-			wantErr: "more than one default character: zundamon, metan",
 		},
 	}
 

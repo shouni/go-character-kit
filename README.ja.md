@@ -14,7 +14,7 @@
 
 **Go Character Kit** は、画像生成・漫画生成ワークフローで利用する **キャラクターDNA** を、JSON 定義として安全に読み込み・検証・参照するための小さな Go ライブラリです。
 
-キャラクターごとの **Seed値**、**参照アセットURL**、**VisualCues/外見指示**、**デフォルトキャラクター** を一元管理し、生成パイプライン側から安定して利用できる形に整えます。
+キャラクターごとの **Seed値**、**参照アセットURL**、**VisualCues/外見指示** を一元管理し、生成パイプライン側から安定して利用できる形に整えます。
 
 ---
 
@@ -25,7 +25,7 @@
 * **🔒 Immutable Collection**:
   * `Characters` は構築時に検証・複製され、以降は読み取り専用です。参照系APIはコピーを返すため、利用側から内部状態を壊せません。
 * **🔍 Safe Lookup Helpers**:
-  * ID 検索（大小文字を吸収）、未指定時のデフォルトキャラクター fallback、アスペクト比別参照URLの解決（`ReferenceURLFor`）、Seed差し替え済み集合の派生（`WithSeedOverride`）を提供します。
+  * ID 検索（大小文字を吸収）、アスペクト比別参照URLの解決（`ReferenceURLFor`）、Seed差し替え済み集合の派生（`WithSeedOverride`）を提供します。
 * **🛡 Validation First**:
   * 設定ミスをパース時に検出します（詳細は[バリデーション](#-バリデーション-validation)）。
 * **🔄 Live Reload Without I/O**:
@@ -54,8 +54,7 @@
       "vibrant emerald green hair",
       "soybean earmuffs",
       "strictly following the design from reference"
-    ],
-    "is_default": true
+    ]
   }
 ]
 ```
@@ -70,7 +69,6 @@
 | `sheets` | - | 種類ごとの補助の設定画。`expressions`（同じ顔で複数の表情）、`outfit`（衣装の前と後ろ）、`parts`（小物を単体で並べたもの）、`parts2`（場面によってだけ使う小物の 2 枚目）。全身の基準画像である `reference_url` とは別に持ち、まだ描いていない種類は `SheetURL(kind)` が `""` を返します。ほかのキーはエラーです。 |
 | `looks` | - | 作品ごとの装い。名前をキーにします。[装い](#装い-looks)を参照。 |
 | `seed` | - | キャラクターに紐づく任意の生成シード。 |
-| `is_default` | - | fallback 用のデフォルトキャラクター。指定できるのは1人まで。 |
 
 ### 装い (Looks)
 
@@ -97,6 +95,7 @@
 * `drop_cues` には、キャラクターの特徴の文をそのまま書きます。元の文を変えると、装いも直すまで定義の読み込みがエラーになります。
 * 装いに `reference_url` があれば、画像は装いのもの（`reference_urls` と `sheets` も含む）だけを使います。なければ元のキャラクターの画像を使うので、最初の設定画を描けます。
 * 登録のない装いは見つからない扱いで、`GetCharacter` は nil を返します。
+* `is_default`、`GetDefault`、`GetCharacterWithDefault` は v1.7.0 で削除しました。知らない項目は拒むので、更新の前に定義から `is_default` を外してください。
 * 共有ファイルに `looks` を書く前に、読む側をすべて v1.7.0 以上にしてください。古い版は知らない項目を拒みます。
 
 ---
@@ -122,15 +121,17 @@ func main() {
 			"name": "Zundamon",
 			"reference_url": "gs://bucket/zundamon.png",
 			"visual_cues": ["green hair"],
-			"seed": 10001,
-			"is_default": true
+			"seed": 10001
 		}
 	]`))
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	char := chars.GetCharacterWithDefault("ZUNDAMON")
+	char := chars.GetCharacter("ZUNDAMON")
+	if char == nil {
+		log.Fatal("character not found")
+	}
 	fmt.Println(char.ID, char.Name)
 }
 ```
@@ -144,7 +145,6 @@ chars, err := character.NewCharacters([]character.Character{
 		Name:         "Zundamon",
 		ReferenceURL: "gs://bucket/zundamon.png",
 		VisualCues:   []string{"green hair"},
-		IsDefault:    true,
 	},
 })
 ```
@@ -161,9 +161,7 @@ chars, err := assets.LoadCharacters() // import "github.com/shouni/go-character-
 chars.Len()                            // キャラクター数
 chars.All()                            // 定義順の一覧（コピー）
 chars.GetCharacter("ZUNDAMON")         // 大小文字を無視したID検索。無ければ nil
-chars.GetDefault()                     // is_default のキャラクター。無ければ nil
 chars.GetCharacter("hero@winter")      // 装いを着たキャラクター。なければ nil
-chars.GetCharacterWithDefault("xxx")   // 見つからなければデフォルトに fallback
 char.ReferenceURLFor("9:16")           // アスペクト比に合う参照URL。無ければ reference_url
 
 // zundamon の Seed だけ差し替えた新しい集合を派生（元の集合は不変）
@@ -225,7 +223,6 @@ chars := live.Current()
 * `sheets` の未知のキー（`expressions` / `outfit` / `parts` / `parts2` のみ）と、空・前後に空白のある URL
 * `id` に含まれる `@` と、英小文字・数字・`-`・`_` 以外を使った `looks` のキー
 * キャラクターにない特徴を指す `drop_cues`、特徴が 1 つも残らない装い、`reference_url` なしで `reference_urls` / `sheets` を持つ装い
-* `is_default` が複数指定されている状態（該当IDをエラーメッセージに列挙）
 
 ---
 

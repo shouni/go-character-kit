@@ -16,10 +16,9 @@ import (
 // A collection built by NewCharacters or ParseCharacters is guaranteed to be validated and
 // can be treated as read-only from then on. Every method is safe to call on a nil receiver.
 type Characters struct {
-	list        []Character
-	byID        map[string]*Character // lookup map keyed by the lower-cased ID
-	looks       map[string]*Character // characters wearing a look, keyed by the lower-cased "id@look"
-	defaultChar *Character
+	list  []Character
+	byID  map[string]*Character // lookup map keyed by the lower-cased ID
+	looks map[string]*Character // characters wearing a look, keyed by the lower-cased "id@look"
 }
 
 // NewCharacters validates a list of character definitions and returns the collection built
@@ -66,9 +65,6 @@ func newValidated(list []Character) *Characters {
 		for name, look := range char.Looks {
 			worn := char.withLook(name, look)
 			c.looks[strings.ToLower(worn.ID)] = &worn
-		}
-		if char.IsDefault {
-			c.defaultChar = char
 		}
 	}
 	return c
@@ -119,25 +115,6 @@ func (c *Characters) GetCharacter(id string) *Character {
 	return &cloned
 }
 
-// GetDefault returns a copy of the character whose IsDefault is true.
-// It returns nil when there is none.
-func (c *Characters) GetDefault() *Character {
-	if c == nil || c.defaultChar == nil {
-		return nil
-	}
-	cloned := c.defaultChar.clone()
-	return &cloned
-}
-
-// GetCharacterWithDefault looks up the character with the given ID and returns the default
-// character when it is not found. It returns nil when neither exists.
-func (c *Characters) GetCharacterWithDefault(id string) *Character {
-	if char := c.GetCharacter(id); char != nil {
-		return char
-	}
-	return c.GetDefault()
-}
-
 // WithSeedOverride returns a new collection in which only the Seed of the character matching
 // id is replaced with seed. The receiver itself is not modified. Like GetCharacter, matching
 // ignores case; when no character matches, the receiver is returned as is. A character's looks
@@ -173,7 +150,6 @@ func validateList(list []Character) error {
 		return fmt.Errorf("character definitions are empty")
 	}
 	seen := make(map[string]struct{}, len(list))
-	var defaultIDs []string
 	for i, char := range list {
 		id := strings.TrimSpace(char.ID)
 		if id == "" {
@@ -202,12 +178,6 @@ func validateList(list []Character) error {
 		if err := validateLooks(char); err != nil {
 			return err
 		}
-		if char.IsDefault {
-			defaultIDs = append(defaultIDs, id)
-		}
-	}
-	if len(defaultIDs) > 1 {
-		return fmt.Errorf("more than one default character: %s", strings.Join(defaultIDs, ", "))
 	}
 	return nil
 }

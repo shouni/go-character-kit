@@ -14,7 +14,7 @@ English | [日本語](README.ja.md)
 
 **Go Character Kit** is a small Go library that safely loads, validates and looks up **character DNA**, defined as JSON, for image and comic generation workflows.
 
-It keeps each character's **seed**, **reference asset URLs**, **visual cues / appearance directions** and the **default character** in one place, in a form the generation pipeline can rely on.
+It keeps each character's **seed**, **reference asset URLs** and **visual cues / appearance directions** in one place, in a form the generation pipeline can rely on.
 
 ---
 
@@ -25,7 +25,7 @@ It keeps each character's **seed**, **reference asset URLs**, **visual cues / ap
 * **🔒 Immutable Collection**:
   * `Characters` is validated and copied at construction and is read-only afterwards. The lookup APIs return copies, so callers cannot corrupt its internal state.
 * **🔍 Safe Lookup Helpers**:
-  * Lookup by ID (case-insensitive), fallback to the default character when no ID is given, per-aspect-ratio reference URL resolution (`ReferenceURLFor`), and derivation of a collection with a replaced seed (`WithSeedOverride`).
+  * Lookup by ID (case-insensitive), per-aspect-ratio reference URL resolution (`ReferenceURLFor`), and derivation of a collection with a replaced seed (`WithSeedOverride`).
 * **🛡 Validation First**:
   * Configuration mistakes are caught at parse time (see [Validation](#-validation)).
 * **🔄 Live Reload Without I/O**:
@@ -54,8 +54,7 @@ Characters are defined as a JSON array.
       "vibrant emerald green hair",
       "soybean earmuffs",
       "strictly following the design from reference"
-    ],
-    "is_default": true
+    ]
   }
 ]
 ```
@@ -70,7 +69,6 @@ Characters are defined as a JSON array.
 | `sheets` | - | Supplementary design sheets keyed by kind: `expressions` (the same face in several moods), `outfit` (the costume, front and back), `parts` (accessories laid out singly), `parts2` (a second props sheet, for props only some scenes call for). They sit beside `reference_url`, the full-body identity anchor, and `SheetURL(kind)` returns `""` for one not drawn yet. Any other key is rejected. |
 | `looks` | - | Ways the character is dressed for particular works, keyed by name. See [Looks](#looks). |
 | `seed` | - | An optional generation seed tied to the character. |
-| `is_default` | - | The default character used for fallback. At most one may be set. |
 
 ### Looks
 
@@ -97,6 +95,7 @@ A look is the same person with a different outfit or prop. It holds only what di
 * `drop_cues` must repeat the character's cue exactly; rewording the cue on the character makes the definition fail to load until the look is updated.
 * With its own `reference_url`, a look uses only its own images (`reference_urls` and `sheets` of the look). Without one, it uses the character's, which is how its first sheet gets drawn.
 * An unknown look is not found: `GetCharacter` returns nil.
+* `is_default`, `GetDefault` and `GetCharacterWithDefault` were removed in v1.7.0. Drop `is_default` from your definitions before updating, since unknown fields are refused.
 * Update every reader to v1.7.0 before adding `looks` to a shared file. Earlier versions refuse the unknown field.
 
 ---
@@ -122,15 +121,17 @@ func main() {
 			"name": "Zundamon",
 			"reference_url": "gs://bucket/zundamon.png",
 			"visual_cues": ["green hair"],
-			"seed": 10001,
-			"is_default": true
+			"seed": 10001
 		}
 	]`))
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	char := chars.GetCharacterWithDefault("ZUNDAMON")
+	char := chars.GetCharacter("ZUNDAMON")
+	if char == nil {
+		log.Fatal("character not found")
+	}
 	fmt.Println(char.ID, char.Name)
 }
 ```
@@ -144,7 +145,6 @@ chars, err := character.NewCharacters([]character.Character{
 		Name:         "Zundamon",
 		ReferenceURL: "gs://bucket/zundamon.png",
 		VisualCues:   []string{"green hair"},
-		IsDefault:    true,
 	},
 })
 ```
@@ -162,8 +162,6 @@ chars.Len()                            // number of characters
 chars.All()                            // all characters in definition order (a copy)
 chars.GetCharacter("ZUNDAMON")         // case-insensitive lookup by ID; nil if absent
 chars.GetCharacter("hero@winter")      // the character wearing a look; nil if absent
-chars.GetDefault()                     // the is_default character; nil if none
-chars.GetCharacterWithDefault("xxx")   // falls back to the default when not found
 char.ReferenceURLFor("9:16")           // reference URL for the aspect ratio; reference_url if none
 
 // Derive a new collection with only zundamon's seed replaced (the original is unchanged)
@@ -225,7 +223,6 @@ chars := live.Current()
 * Unknown keys in `sheets` (only `expressions` / `outfit` / `parts` / `parts2`), and empty or padded URLs in it
 * An `@` in `id`, and `looks` keys other than lower-case letters, digits, `-` and `_`
 * A look whose `drop_cues` names no cue of the character, that leaves no cues, or that has `reference_urls` / `sheets` without `reference_url`
-* More than one `is_default` (the offending IDs are listed in the error message)
 
 ---
 

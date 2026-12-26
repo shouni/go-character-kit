@@ -37,9 +37,8 @@ type Character struct {
 	Sheets map[string]string `json:"sheets,omitempty"`
 	// Looks holds the ways this character is dressed for particular works, keyed by look name.
 	// GetCharacter("id@look") returns the character wearing one.
-	Looks     map[string]Look `json:"looks,omitempty"`
-	Seed      *int64          `json:"seed,omitempty"` // optional generation seed tied to the character
-	IsDefault bool            `json:"is_default"`     // whether this character's seed takes priority as the page-wide seed
+	Looks map[string]Look `json:"looks,omitempty"`
+	Seed  *int64          `json:"seed,omitempty"` // optional generation seed tied to the character
 }
 
 // The kinds of supplementary design sheet a character can have (Character.Sheets keys). A key
