@@ -16,9 +16,9 @@ import (
 // A collection built by NewCharacters or ParseCharacters is guaranteed to be validated and
 // can be treated as read-only from then on. Every method is safe to call on a nil receiver.
 type Characters struct {
-	list        []Character
-	byID        map[string]*Character // lookup map keyed by the lower-cased ID
-	defaultChar *Character
+	list  []Character
+	byID  map[string]*Character // lookup map keyed by the lower-cased ID
+	looks map[string]*Character // characters wearing a look, keyed by the lower-cased "id@look"
 }
 
 // NewCharacters validates a list of character definitions and returns the collection built
@@ -55,14 +55,16 @@ func ParseCharacters(charactersJSON []byte) (*Characters, error) {
 // newValidated builds a collection from an already validated list.
 func newValidated(list []Character) *Characters {
 	c := &Characters{
-		list: cloneList(list),
-		byID: make(map[string]*Character, len(list)),
+		list:  cloneList(list),
+		byID:  make(map[string]*Character, len(list)),
+		looks: make(map[string]*Character),
 	}
 	for i := range c.list {
 		char := &c.list[i]
 		c.byID[strings.ToLower(char.ID)] = char
-		if char.IsDefault {
-			c.defaultChar = char
+		for name, look := range char.Looks {
+			worn := char.withLook(name, look)
+			c.looks[strings.ToLower(worn.ID)] = &worn
 		}
 	}
 	return c
@@ -93,11 +95,19 @@ func (c *Characters) All() []Character {
 // scripts, and from human input. Definition-side IDs may not carry surrounding whitespace, so
 // trimming the lookup key cannot match the wrong character. Without it, every caller would
 // write GetCharacter(strings.TrimSpace(id)).
+//
+// An ID of the form "id@look" returns the character wearing that look (Character.Looks), with
+// that ID. An unknown look is not found: falling back to the character's usual outfit would
+// draw the wrong clothes without a word.
 func (c *Characters) GetCharacter(id string) *Character {
 	if c == nil {
 		return nil
 	}
-	char, ok := c.byID[lookupKey(id)]
+	key := lookupKey(id)
+	char, ok := c.byID[key]
+	if !ok {
+		char, ok = c.looks[key]
+	}
 	if !ok {
 		return nil
 	}
@@ -105,28 +115,10 @@ func (c *Characters) GetCharacter(id string) *Character {
 	return &cloned
 }
 
-// GetDefault returns a copy of the character whose IsDefault is true.
-// It returns nil when there is none.
-func (c *Characters) GetDefault() *Character {
-	if c == nil || c.defaultChar == nil {
-		return nil
-	}
-	cloned := c.defaultChar.clone()
-	return &cloned
-}
-
-// GetCharacterWithDefault looks up the character with the given ID and returns the default
-// character when it is not found. It returns nil when neither exists.
-func (c *Characters) GetCharacterWithDefault(id string) *Character {
-	if char := c.GetCharacter(id); char != nil {
-		return char
-	}
-	return c.GetDefault()
-}
-
 // WithSeedOverride returns a new collection in which only the Seed of the character matching
 // id is replaced with seed. The receiver itself is not modified. Like GetCharacter, matching
-// ignores case; when no character matches, the receiver is returned as is.
+// ignores case; when no character matches, the receiver is returned as is. A character's looks
+// follow her seed, and a look's own ID matches no character here.
 func (c *Characters) WithSeedOverride(id string, seed int64) *Characters {
 	if c == nil {
 		return nil
@@ -158,7 +150,6 @@ func validateList(list []Character) error {
 		return fmt.Errorf("character definitions are empty")
 	}
 	seen := make(map[string]struct{}, len(list))
-	var defaultIDs []string
 	for i, char := range list {
 		id := strings.TrimSpace(char.ID)
 		if id == "" {
@@ -166,6 +157,9 @@ func validateList(list []Character) error {
 		}
 		if char.ID != id {
 			return fmt.Errorf("character ID has leading or trailing whitespace: %q", char.ID)
+		}
+		if strings.Contains(id, lookSeparator) {
+			return fmt.Errorf("character ID contains %q, which separates a look name: %s", lookSeparator, id)
 		}
 		key := strings.ToLower(id)
 		if _, ok := seen[key]; ok {
@@ -175,36 +169,41 @@ func validateList(list []Character) error {
 		if strings.TrimSpace(char.Name) == "" {
 			return fmt.Errorf("character name is empty (id: %s)", id)
 		}
-		if char.ReferenceURL != "" {
-			if err := validateURL(char.ReferenceURL, "reference_url", fmt.Sprintf("id: %s", id)); err != nil {
-				return err
-			}
-		}
 		if len(char.VisualCues) == 0 {
 			return fmt.Errorf("visual_cues is empty (id: %s)", id)
 		}
-		for _, ratio := range slices.Sorted(maps.Keys(char.ReferenceURLs)) {
-			if !aspectRatioKeyPattern.MatchString(ratio) {
-				return fmt.Errorf("invalid reference_urls aspect-ratio key (id: %s, key: %q): use the form \"16:9\"", id, ratio)
-			}
-			if err := validateURL(char.ReferenceURLs[ratio], "reference_urls URL", fmt.Sprintf("id: %s, key: %s", id, ratio)); err != nil {
-				return err
-			}
+		if err := validateImages(char.ReferenceURL, char.ReferenceURLs, char.Sheets, "id: "+id); err != nil {
+			return err
 		}
-		for _, kind := range slices.Sorted(maps.Keys(char.Sheets)) {
-			if !slices.Contains(sheetKinds, kind) {
-				return fmt.Errorf("unknown sheets kind (id: %s, kind: %q): use one of %s", id, kind, strings.Join(sheetKinds, ", "))
-			}
-			if err := validateURL(char.Sheets[kind], "sheets URL", fmt.Sprintf("id: %s, kind: %s", id, kind)); err != nil {
-				return err
-			}
-		}
-		if char.IsDefault {
-			defaultIDs = append(defaultIDs, id)
+		if err := validateLooks(char); err != nil {
+			return err
 		}
 	}
-	if len(defaultIDs) > 1 {
-		return fmt.Errorf("more than one default character: %s", strings.Join(defaultIDs, ", "))
+	return nil
+}
+
+// validateImages checks the image URLs of a character or a look. where names the owner in errors.
+func validateImages(referenceURL string, referenceURLs, sheets map[string]string, where string) error {
+	if referenceURL != "" {
+		if err := validateURL(referenceURL, "reference_url", where); err != nil {
+			return err
+		}
+	}
+	for _, ratio := range slices.Sorted(maps.Keys(referenceURLs)) {
+		if !aspectRatioKeyPattern.MatchString(ratio) {
+			return fmt.Errorf("invalid reference_urls aspect-ratio key (%s, key: %q): use the form \"16:9\"", where, ratio)
+		}
+		if err := validateURL(referenceURLs[ratio], "reference_urls URL", fmt.Sprintf("%s, key: %s", where, ratio)); err != nil {
+			return err
+		}
+	}
+	for _, kind := range slices.Sorted(maps.Keys(sheets)) {
+		if !slices.Contains(sheetKinds, kind) {
+			return fmt.Errorf("unknown sheets kind (%s, kind: %q): use one of %s", where, kind, strings.Join(sheetKinds, ", "))
+		}
+		if err := validateURL(sheets[kind], "sheets URL", fmt.Sprintf("%s, kind: %s", where, kind)); err != nil {
+			return err
+		}
 	}
 	return nil
 }

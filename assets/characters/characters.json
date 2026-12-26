@@ -22,8 +22,7 @@
       "pink-and-black plaid pleated skirt",
       "white loose socks, brown loafers, and one small bandage on a shin",
       "strictly following the design from reference"
-    ],
-    "is_default": true
+    ]
   },
   {
     "id": "zundamon",
@@ -43,8 +42,7 @@
       "green ankle boots with pink accents",
       "large green soybean-pod-shaped tail",
       "strictly following the design from reference"
-    ],
-    "is_default": false
+    ]
   },
   {
     "id": "metan",
@@ -63,7 +61,6 @@
       "white thigh-high stockings",
       "black low-heel mary-jane shoes with red ribbon bow accents",
       "strictly following the design from reference"
-    ],
-    "is_default": false
+    ]
   }
 ]

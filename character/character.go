@@ -34,9 +34,11 @@ type Character struct {
 	// is what lets the anchor stay full-body only, which design-sheet generation requires (insets and
 	// detached parts on an anchor made the model split or fuse figures). A caller attaches the sheets
 	// it needs next to the reference, e.g. the parts sheet when an accessory keeps drifting.
-	Sheets    map[string]string `json:"sheets,omitempty"`
-	Seed      *int64            `json:"seed,omitempty"` // optional generation seed tied to the character
-	IsDefault bool              `json:"is_default"`     // whether this character's seed takes priority as the page-wide seed
+	Sheets map[string]string `json:"sheets,omitempty"`
+	// Looks holds the ways this character is dressed for particular works, keyed by look name.
+	// GetCharacter("id@look") returns the character wearing one.
+	Looks map[string]Look `json:"looks,omitempty"`
+	Seed  *int64          `json:"seed,omitempty"` // optional generation seed tied to the character
 }
 
 // The kinds of supplementary design sheet a character can have (Character.Sheets keys). A key
@@ -91,6 +93,10 @@ func (c Character) clone() Character {
 	c.VisualCues = slices.Clone(c.VisualCues)
 	c.ReferenceURLs = maps.Clone(c.ReferenceURLs)
 	c.Sheets = maps.Clone(c.Sheets)
+	c.Looks = maps.Clone(c.Looks)
+	for name, look := range c.Looks {
+		c.Looks[name] = look.clone()
+	}
 	if c.Seed != nil {
 		seed := *c.Seed
 		c.Seed = &seed

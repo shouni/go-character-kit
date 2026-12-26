@@ -15,9 +15,6 @@ func TestLoadCharacters(t *testing.T) {
 	if chars.Len() == 0 {
 		t.Fatal("Len() = 0, want at least one character")
 	}
-	if chars.GetDefault() == nil {
-		t.Error("GetDefault() = nil, want a default character to be defined")
-	}
 
 	for _, char := range chars.All() {
 		found := chars.GetCharacter(char.ID)

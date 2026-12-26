@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `github.com/shouni/go-character-kit` is a small **library module** (no `main` package, no binary)
 that loads, validates and looks up character definitions — `id`, `name`, `seed`, `reference_url` /
-`reference_urls`, `visual_cues`, `is_default` — for image and comic generation pipelines.
+`reference_urls`, `visual_cues`, `looks` — for image and comic generation pipelines.
 
 It does nothing else. It builds no prompts, calls no AI, touches no network or filesystem beyond
 the one embedded JSON in `assets`. The module has **zero dependencies**: `go.mod` lists nothing
@@ -52,7 +52,7 @@ Two packages, at the repository root — no `pkg/` prefix.
 
 - **Validated at construction, read-only afterwards.** `NewCharacters` / `ParseCharacters` are the
   only doors in, and both run `validateList` before anything is stored. The input list is deep-copied
-  (`cloneList`), and every accessor — `All`, `GetCharacter`, `GetDefault`, `GetCharacterWithDefault`
+  (`cloneList`), and every accessor — `All`, `GetCharacter`
   — hands back a copy too. There is deliberately no path by which a character definition can change
   while a generation run is in flight: the whole point of the type is that the seed and the
   reference URL a pipeline read at panel 1 are the same ones it reads at panel 12. `WithSeedOverride`
@@ -72,13 +72,10 @@ Two packages, at the repository root — no `pkg/` prefix.
   process with no roster has nothing to fall back to. `NewLive` (no source) never reloads, so a
   consumer takes a `*Live` whether the roster is fixed or not, and `Watch` returns at once for it
   or for a non-positive interval, so callers can start it unconditionally.
-- **"Not found" is decided by the type, not by every caller.** `GetCharacterWithDefault` falls back
-  to the `is_default` character for an unknown or empty ID, so consumers do not each write a nil
-  check plus their own answer to "then who?". `GetCharacter` still returns `nil` for callers that
-  genuinely need to know. Validation enforces **at most one** `is_default`, which is what makes the
-  fallback a single well-defined answer; more than one is rejected with all the offending IDs
-  listed. Every method is also nil-receiver safe (`Len` → 0, `All`/`GetCharacter` → nil), so an
-  optional roster needs no wrapper.
+- **There is no default character** (removed in v1.7.0). An unknown ID used to fall back to the
+  `is_default` one, so a mistyped ID or look drew the wrong person without an error. `GetCharacter`
+  returns nil, and what a missing or empty ID means is the consumer's decision. Every method is
+  nil-receiver safe (`Len` → 0, `All`/`GetCharacter` → nil), so an optional roster needs no wrapper.
 - **Reference images are chosen by aspect ratio.** `Character.ReferenceURLFor(aspectRatio)` prefers
   the `reference_urls` entry matching the ratio being generated and falls back to the
   aspect-agnostic `reference_url`. The same character needs a different reference depending on the
@@ -98,6 +95,13 @@ Two packages, at the repository root — no `pkg/` prefix.
   the anchor when a caller needs them (cover art with the parts sheet, to keep the
   armband on the right arm). Unknown kinds are rejected like unknown fields. `SheetKinds()` returns
   a copy so a caller cannot widen what validation accepts.
+- **A look is a difference, resolved at lookup** (`look.go`, v1.7.0). An outfit for one work used to
+  need a second character, which copied every cue and appeared in rosters as another person. A look
+  stores only `drop_cues` / `add_cues` and its images, and `GetCharacter("id@look")` builds the
+  dressed character, so consumers that pass IDs through need no change. `drop_cues` must match a cue
+  exactly: a reworded cue would otherwise stay beside its replacement. Once a look has its own
+  `reference_url`, the character's images are not used at all, because they show the replaced
+  outfit and an attached image outweighs the text.
 - **Field names are validated too, and lookups tolerate padding.** `ParseCharacters` decodes with
   `DisallowUnknownFields` and rejects trailing data, for the same reason ratio keys are checked: a
   typo like `"sead"` or `"referense_urls"` used to parse cleanly and just silently change the
