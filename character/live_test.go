@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	rosterOne = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"],"is_default":true}]`
-	rosterTwo = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"],"is_default":true},` +
+	rosterOne = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"]}]`
+	rosterTwo = `[{"id":"zundamon","name":"Zundamon","visual_cues":["green hair"]},` +
 		`{"id":"metan","name":"Metan","visual_cues":["purple hair"]}]`
 )
 
