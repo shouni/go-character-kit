@@ -12,7 +12,8 @@ import (
 //go:embed characters/characters.json
 var characterData []byte
 
-// LoadCharacters loads the embedded character definitions.
+// LoadCharacters loads the embedded character definitions: a small sample roster with no
+// reference images, for trying the kit and for tests.
 func LoadCharacters() (*character.Characters, error) {
 	return character.ParseCharacters(characterData)
 }

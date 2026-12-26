@@ -42,17 +42,17 @@ Characters are defined as a JSON array.
 ```json
 [
   {
-    "id": "zundamon",
-    "name": "Zundamon",
+    "id": "sora",
+    "name": "Sora",
     "seed": 10001,
-    "reference_url": "gs://bucket/zundamon.png",
+    "reference_url": "gs://bucket/sora.png",
     "reference_urls": {
-      "16:9": "gs://bucket/zundamon-16x9.png",
-      "9:16": "gs://bucket/zundamon-9x16.png"
+      "16:9": "gs://bucket/sora-16x9.png",
+      "9:16": "gs://bucket/sora-9x16.png"
     },
     "visual_cues": [
-      "vibrant emerald green hair",
-      "soybean earmuffs",
+      "short light brown hair",
+      "plain navy jacket",
       "strictly following the design from reference"
     ]
   }
@@ -117,10 +117,10 @@ import (
 func main() {
 	chars, err := character.ParseCharacters([]byte(`[
 		{
-			"id": "zundamon",
-			"name": "Zundamon",
-			"reference_url": "gs://bucket/zundamon.png",
-			"visual_cues": ["green hair"],
+			"id": "sora",
+			"name": "Sora",
+			"reference_url": "gs://bucket/sora.png",
+			"visual_cues": ["short light brown hair"],
 			"seed": 10001
 		}
 	]`))
@@ -128,7 +128,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	char := chars.GetCharacter("ZUNDAMON")
+	char := chars.GetCharacter("SORA")
 	if char == nil {
 		log.Fatal("character not found")
 	}
@@ -141,10 +141,10 @@ func main() {
 ```go
 chars, err := character.NewCharacters([]character.Character{
 	{
-		ID:           "zundamon",
-		Name:         "Zundamon",
-		ReferenceURL: "gs://bucket/zundamon.png",
-		VisualCues:   []string{"green hair"},
+		ID:           "sora",
+		Name:         "Sora",
+		ReferenceURL: "gs://bucket/sora.png",
+		VisualCues:   []string{"short light brown hair"},
 	},
 })
 ```
@@ -160,12 +160,12 @@ chars, err := assets.LoadCharacters() // import "github.com/shouni/go-character-
 ```go
 chars.Len()                            // number of characters
 chars.All()                            // all characters in definition order (a copy)
-chars.GetCharacter("ZUNDAMON")         // case-insensitive lookup by ID; nil if absent
+chars.GetCharacter("SORA")             // case-insensitive lookup by ID; nil if absent
 chars.GetCharacter("hero@winter")      // the character wearing a look; nil if absent
 char.ReferenceURLFor("9:16")           // reference URL for the aspect ratio; reference_url if none
 
-// Derive a new collection with only zundamon's seed replaced (the original is unchanged)
-overridden := chars.WithSeedOverride("zundamon", 999)
+// Derive a new collection with only sora's seed replaced (the original is unchanged)
+overridden := chars.WithSeedOverride("sora", 999)
 ```
 
 ### 5. Reload a shared roster while the process runs
