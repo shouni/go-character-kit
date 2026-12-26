@@ -68,8 +68,36 @@
 | `reference_url` | - | 一貫性保持のための参照画像URL（既定のフォールバック）。`gs://...` などを指定可能。まだ画像のない新しいキャラクターは省略できます。最初の設定画は `visual_cues` だけで描き、`ReferenceURLFor` は `""` を返します。 |
 | `reference_urls` | - | `"16:9"` のようなアスペクト比文字列をキーにした参照画像URL。`ReferenceURLFor` が生成対象と同じアスペクト比のエントリを優先して解決します。 |
 | `sheets` | - | 種類ごとの補助の設定画。`expressions`（同じ顔で複数の表情）、`outfit`（衣装の前と後ろ）、`parts`（小物を単体で並べたもの）、`parts2`（場面によってだけ使う小物の 2 枚目）。全身の基準画像である `reference_url` とは別に持ち、まだ描いていない種類は `SheetURL(kind)` が `""` を返します。ほかのキーはエラーです。 |
+| `looks` | - | 作品ごとの装い。名前をキーにします。[装い](#装い-looks)を参照。 |
 | `seed` | - | キャラクターに紐づく任意の生成シード。 |
 | `is_default` | - | fallback 用のデフォルトキャラクター。指定できるのは1人まで。 |
+
+### 装い (Looks)
+
+装いは、同じ人物の服や持ち物だけを変えたものです。違う所だけを書くので、顔や髪を直すと、どの装いにも反映されます。
+
+```json
+{
+  "id": "hero",
+  "name": "Hero",
+  "visual_cues": ["short black hair", "red coat"],
+  "reference_url": "gs://bucket/hero.png",
+  "looks": {
+    "winter": {
+      "drop_cues": ["red coat"],
+      "add_cues": ["long white coat", "brown shoulder bag"],
+      "reference_url": "gs://bucket/hero-winter.png"
+    }
+  }
+}
+```
+
+`GetCharacter("hero@winter")` は、その装いのキャラクターを同じ ID で返します。`All` と `Len` では 1 人として数えます。
+
+* `drop_cues` には、キャラクターの特徴の文をそのまま書きます。元の文を変えると、装いも直すまで定義の読み込みがエラーになります。
+* 装いに `reference_url` があれば、画像は装いのもの（`reference_urls` と `sheets` も含む）だけを使います。なければ元のキャラクターの画像を使うので、最初の設定画を描けます。
+* 登録のない装いは見つからない扱いで、`GetCharacter` は nil を返します。
+* 共有ファイルに `looks` を書く前に、読む側をすべて v1.7.0 以上にしてください。古い版は知らない項目を拒みます。
 
 ---
 
@@ -134,6 +162,7 @@ chars.Len()                            // キャラクター数
 chars.All()                            // 定義順の一覧（コピー）
 chars.GetCharacter("ZUNDAMON")         // 大小文字を無視したID検索。無ければ nil
 chars.GetDefault()                     // is_default のキャラクター。無ければ nil
+chars.GetCharacter("hero@winter")      // 装いを着たキャラクター。なければ nil
 chars.GetCharacterWithDefault("xxx")   // 見つからなければデフォルトに fallback
 char.ReferenceURLFor("9:16")           // アスペクト比に合う参照URL。無ければ reference_url
 
@@ -194,6 +223,8 @@ chars := live.Current()
 * `reference_urls` のアスペクト比キーの形式不正（`"16:9"` 形式のみ許可。`"16x9"` などのタイポを検出）
 * `reference_urls` の空URL
 * `sheets` の未知のキー（`expressions` / `outfit` / `parts` / `parts2` のみ）と、空・前後に空白のある URL
+* `id` に含まれる `@` と、英小文字・数字・`-`・`_` 以外を使った `looks` のキー
+* キャラクターにない特徴を指す `drop_cues`、特徴が 1 つも残らない装い、`reference_url` なしで `reference_urls` / `sheets` を持つ装い
 * `is_default` が複数指定されている状態（該当IDをエラーメッセージに列挙）
 
 ---

@@ -98,6 +98,13 @@ Two packages, at the repository root — no `pkg/` prefix.
   the anchor when a caller needs them (cover art with the parts sheet, to keep the
   armband on the right arm). Unknown kinds are rejected like unknown fields. `SheetKinds()` returns
   a copy so a caller cannot widen what validation accepts.
+- **A look is a difference, resolved at lookup** (`look.go`, v1.7.0). An outfit for one work used to
+  need a second character, which copied every cue and appeared in rosters as another person. A look
+  stores only `drop_cues` / `add_cues` and its images, and `GetCharacter("id@look")` builds the
+  dressed character, so consumers that pass IDs through need no change. `drop_cues` must match a cue
+  exactly: a reworded cue would otherwise stay beside its replacement. Once a look has its own
+  `reference_url`, the character's images are not used at all, because they show the replaced
+  outfit and an attached image outweighs the text.
 - **Field names are validated too, and lookups tolerate padding.** `ParseCharacters` decodes with
   `DisallowUnknownFields` and rejects trailing data, for the same reason ratio keys are checked: a
   typo like `"sead"` or `"referense_urls"` used to parse cleanly and just silently change the

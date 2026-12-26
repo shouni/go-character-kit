@@ -68,8 +68,36 @@ Characters are defined as a JSON array.
 | `reference_url` | - | Reference image URL for consistency (the default fallback). Accepts `gs://...` and the like. Leave it out for a new character that has no image yet: her first design sheet is drawn from `visual_cues` alone, and `ReferenceURLFor` returns `""`. |
 | `reference_urls` | - | Reference image URLs keyed by an aspect-ratio string such as `"16:9"`. `ReferenceURLFor` prefers the entry matching the aspect ratio being generated. |
 | `sheets` | - | Supplementary design sheets keyed by kind: `expressions` (the same face in several moods), `outfit` (the costume, front and back), `parts` (accessories laid out singly), `parts2` (a second props sheet, for props only some scenes call for). They sit beside `reference_url`, the full-body identity anchor, and `SheetURL(kind)` returns `""` for one not drawn yet. Any other key is rejected. |
+| `looks` | - | Ways the character is dressed for particular works, keyed by name. See [Looks](#looks). |
 | `seed` | - | An optional generation seed tied to the character. |
 | `is_default` | - | The default character used for fallback. At most one may be set. |
+
+### Looks
+
+A look is the same person with a different outfit or prop. It holds only what differs, so a change to the face or hair reaches every look.
+
+```json
+{
+  "id": "hero",
+  "name": "Hero",
+  "visual_cues": ["short black hair", "red coat"],
+  "reference_url": "gs://bucket/hero.png",
+  "looks": {
+    "winter": {
+      "drop_cues": ["red coat"],
+      "add_cues": ["long white coat", "brown shoulder bag"],
+      "reference_url": "gs://bucket/hero-winter.png"
+    }
+  }
+}
+```
+
+`GetCharacter("hero@winter")` returns the character wearing it, with that ID. `All` and `Len` count the character once.
+
+* `drop_cues` must repeat the character's cue exactly; rewording the cue on the character makes the definition fail to load until the look is updated.
+* With its own `reference_url`, a look uses only its own images (`reference_urls` and `sheets` of the look). Without one, it uses the character's, which is how its first sheet gets drawn.
+* An unknown look is not found: `GetCharacter` returns nil.
+* Update every reader to v1.7.0 before adding `looks` to a shared file. Earlier versions refuse the unknown field.
 
 ---
 
@@ -133,6 +161,7 @@ chars, err := assets.LoadCharacters() // import "github.com/shouni/go-character-
 chars.Len()                            // number of characters
 chars.All()                            // all characters in definition order (a copy)
 chars.GetCharacter("ZUNDAMON")         // case-insensitive lookup by ID; nil if absent
+chars.GetCharacter("hero@winter")      // the character wearing a look; nil if absent
 chars.GetDefault()                     // the is_default character; nil if none
 chars.GetCharacterWithDefault("xxx")   // falls back to the default when not found
 char.ReferenceURLFor("9:16")           // reference URL for the aspect ratio; reference_url if none
@@ -194,6 +223,8 @@ chars := live.Current()
 * Malformed aspect-ratio keys in `reference_urls` (only the `"16:9"` form is allowed, which catches typos such as `"16x9"`)
 * Empty URLs in `reference_urls`
 * Unknown keys in `sheets` (only `expressions` / `outfit` / `parts` / `parts2`), and empty or padded URLs in it
+* An `@` in `id`, and `looks` keys other than lower-case letters, digits, `-` and `_`
+* A look whose `drop_cues` names no cue of the character, that leaves no cues, or that has `reference_urls` / `sheets` without `reference_url`
 * More than one `is_default` (the offending IDs are listed in the error message)
 
 ---
