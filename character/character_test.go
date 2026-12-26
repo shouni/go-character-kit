@@ -9,20 +9,20 @@ func validList() []Character {
 	seed := int64(10001)
 	return []Character{
 		{
-			ID:           "zundamon",
-			Name:         "Zundamon",
-			ReferenceURL: "gs://bucket/zundamon.png",
+			ID:           "sora",
+			Name:         "Sora",
+			ReferenceURL: "gs://bucket/sora.png",
 			ReferenceURLs: map[string]string{
-				"16:9": "gs://bucket/zundamon-16x9.png",
+				"16:9": "gs://bucket/sora-16x9.png",
 			},
-			VisualCues: []string{"green hair"},
+			VisualCues: []string{"light brown hair"},
 			Seed:       &seed,
 		},
 		{
-			ID:           "metan",
-			Name:         "Metan",
-			ReferenceURL: "gs://bucket/metan.png",
-			VisualCues:   []string{"purple hair"},
+			ID:           "riku",
+			Name:         "Riku",
+			ReferenceURL: "gs://bucket/riku.png",
+			VisualCues:   []string{"black hair"},
 		},
 	}
 }
@@ -47,10 +47,10 @@ func TestNewCharactersBuildsListAndLookup(t *testing.T) {
 	if got := len(chars.All()); got != 2 {
 		t.Fatalf("len(All()) = %d, want 2", got)
 	}
-	if got := chars.GetCharacter("ZUNDAMON"); got == nil || got.ID != "zundamon" {
-		t.Fatalf("GetCharacter(\"ZUNDAMON\") = %+v, want zundamon", got)
+	if got := chars.GetCharacter("SORA"); got == nil || got.ID != "sora" {
+		t.Fatalf("GetCharacter(\"SORA\") = %+v, want sora", got)
 	}
-	if got := chars.GetCharacter("zundamon"); got.Seed == nil || *got.Seed != 10001 {
+	if got := chars.GetCharacter("sora"); got.Seed == nil || *got.Seed != 10001 {
 		t.Fatalf("Seed = %v, want 10001", got.Seed)
 	}
 	// There is no stand-in: an empty or unknown ID must not come back as somebody else.
@@ -67,11 +67,11 @@ func TestParseCharactersBuildsListAndLookup(t *testing.T) {
 
 	chars, err := ParseCharacters([]byte(`[
 		{
-			"id": "zundamon",
-			"name": "Zundamon",
-			"reference_url": "gs://bucket/zundamon.png",
-			"reference_urls": {"16:9": "gs://bucket/zundamon-16x9.png"},
-			"visual_cues": ["green hair"],
+			"id": "sora",
+			"name": "Sora",
+			"reference_url": "gs://bucket/sora.png",
+			"reference_urls": {"16:9": "gs://bucket/sora-16x9.png"},
+			"visual_cues": ["light brown hair"],
 			"seed": 10001
 		}
 	]`))
@@ -82,10 +82,10 @@ func TestParseCharactersBuildsListAndLookup(t *testing.T) {
 	if got := chars.Len(); got != 1 {
 		t.Fatalf("Len() = %d, want 1", got)
 	}
-	if got := chars.GetCharacter("ZUNDAMON"); got == nil || got.ID != "zundamon" {
-		t.Fatalf("GetCharacter(\"ZUNDAMON\") = %+v, want zundamon", got)
+	if got := chars.GetCharacter("SORA"); got == nil || got.ID != "sora" {
+		t.Fatalf("GetCharacter(\"SORA\") = %+v, want sora", got)
 	}
-	if got := chars.GetCharacter("zundamon"); got.Seed == nil || *got.Seed != 10001 {
+	if got := chars.GetCharacter("sora"); got.Seed == nil || *got.Seed != 10001 {
 		t.Fatalf("Seed = %v, want 10001", got.Seed)
 	}
 }
@@ -119,10 +119,10 @@ func TestLookupIgnoresSurroundingWhitespace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewCharacters() error = %v", err)
 	}
-	if got := chars.GetCharacter("  Zundamon\n"); got == nil || got.ID != "zundamon" {
-		t.Errorf("GetCharacter(padded) = %+v, want zundamon", got)
+	if got := chars.GetCharacter("  Sora\n"); got == nil || got.ID != "sora" {
+		t.Errorf("GetCharacter(padded) = %+v, want sora", got)
 	}
-	if got := chars.WithSeedOverride(" zundamon ", 7); got == chars || *got.GetCharacter("zundamon").Seed != 7 {
+	if got := chars.WithSeedOverride(" sora ", 7); got == chars || *got.GetCharacter("sora").Seed != 7 {
 		t.Errorf("WithSeedOverride(padded) did not override the seed")
 	}
 }
@@ -147,14 +147,14 @@ func TestNewCharactersCopiesInput(t *testing.T) {
 	list[0].ReferenceURLs["16:9"] = "mutated"
 	*list[0].Seed = -1
 
-	got := chars.GetCharacter("zundamon")
-	if got.Name != "Zundamon" {
-		t.Errorf("Name = %q, want Zundamon", got.Name)
+	got := chars.GetCharacter("sora")
+	if got.Name != "Sora" {
+		t.Errorf("Name = %q, want Sora", got.Name)
 	}
-	if got.VisualCues[0] != "green hair" {
-		t.Errorf("VisualCues[0] = %q, want green hair", got.VisualCues[0])
+	if got.VisualCues[0] != "light brown hair" {
+		t.Errorf("VisualCues[0] = %q, want light brown hair", got.VisualCues[0])
 	}
-	if got.ReferenceURLs["16:9"] != "gs://bucket/zundamon-16x9.png" {
+	if got.ReferenceURLs["16:9"] != "gs://bucket/sora-16x9.png" {
 		t.Errorf("ReferenceURLs[16:9] = %q, want original URL", got.ReferenceURLs["16:9"])
 	}
 	if got.Seed == nil || *got.Seed != 10001 {
@@ -172,17 +172,17 @@ func TestAccessorsReturnCopies(t *testing.T) {
 	all[0].Name = "mutated"
 	all[0].VisualCues[0] = "mutated"
 
-	got := chars.GetCharacter("zundamon")
+	got := chars.GetCharacter("sora")
 	got.Name = "mutated"
 	got.VisualCues[0] = "mutated"
 	*got.Seed = -1
 
-	def := chars.GetCharacter("zundamon")
-	if def.Name != "Zundamon" || def.VisualCues[0] != "green hair" || *def.Seed != 10001 {
-		t.Errorf("GetCharacter() = %+v, want unmodified zundamon", def)
+	def := chars.GetCharacter("sora")
+	if def.Name != "Sora" || def.VisualCues[0] != "light brown hair" || *def.Seed != 10001 {
+		t.Errorf("GetCharacter() = %+v, want unmodified sora", def)
 	}
-	if name := chars.All()[0].Name; name != "Zundamon" {
-		t.Errorf("All()[0].Name = %q, want Zundamon", name)
+	if name := chars.All()[0].Name; name != "Sora" {
+		t.Errorf("All()[0].Name = %q, want Sora", name)
 	}
 }
 
@@ -191,20 +191,20 @@ func TestWithSeedOverride(t *testing.T) {
 
 	chars := mustNewCharacters(t, validList())
 
-	overridden := chars.WithSeedOverride("ZUNDAMON", 999)
+	overridden := chars.WithSeedOverride("SORA", 999)
 
 	if overridden == nil {
 		t.Fatal("WithSeedOverride() = nil")
 	}
-	if seed := overridden.GetCharacter("zundamon").Seed; seed == nil || *seed != 999 {
-		t.Errorf("overridden zundamon Seed = %v, want 999", seed)
+	if seed := overridden.GetCharacter("sora").Seed; seed == nil || *seed != 999 {
+		t.Errorf("overridden sora Seed = %v, want 999", seed)
 	}
 	// Other characters and the original collection stay unchanged.
-	if seed := overridden.GetCharacter("metan").Seed; seed != nil {
-		t.Errorf("metan Seed = %v, want nil", seed)
+	if seed := overridden.GetCharacter("riku").Seed; seed != nil {
+		t.Errorf("riku Seed = %v, want nil", seed)
 	}
-	if seed := chars.GetCharacter("zundamon").Seed; seed == nil || *seed != 10001 {
-		t.Errorf("original zundamon Seed = %v, want 10001", seed)
+	if seed := chars.GetCharacter("sora").Seed; seed == nil || *seed != 10001 {
+		t.Errorf("original sora Seed = %v, want 10001", seed)
 	}
 }
 
@@ -228,10 +228,10 @@ func TestNilReceiverSafety(t *testing.T) {
 	if got := chars.All(); got != nil {
 		t.Errorf("All() = %v, want nil", got)
 	}
-	if got := chars.GetCharacter("zundamon"); got != nil {
+	if got := chars.GetCharacter("sora"); got != nil {
 		t.Errorf("GetCharacter() = %v, want nil", got)
 	}
-	if got := chars.WithSeedOverride("zundamon", 1); got != nil {
+	if got := chars.WithSeedOverride("sora", 1); got != nil {
 		t.Errorf("WithSeedOverride() = %v, want nil", got)
 	}
 }
@@ -240,18 +240,18 @@ func TestCharacterReferenceURLForPrefersAspectRatioMatch(t *testing.T) {
 	t.Parallel()
 
 	char := Character{
-		ID:           "tsumugi",
-		ReferenceURL: "gs://bucket/tsumugi-16x9.png",
+		ID:           "nagi",
+		ReferenceURL: "gs://bucket/nagi-16x9.png",
 		ReferenceURLs: map[string]string{
-			"9:16": "gs://bucket/tsumugi-9x16.png",
-			"1:1":  "gs://bucket/tsumugi-1x1.png",
+			"9:16": "gs://bucket/nagi-9x16.png",
+			"1:1":  "gs://bucket/nagi-1x1.png",
 		},
 	}
 
-	if got := char.ReferenceURLFor("9:16"); got != "gs://bucket/tsumugi-9x16.png" {
+	if got := char.ReferenceURLFor("9:16"); got != "gs://bucket/nagi-9x16.png" {
 		t.Errorf("ReferenceURLFor(9:16) = %q", got)
 	}
-	if got := char.ReferenceURLFor("1:1"); got != "gs://bucket/tsumugi-1x1.png" {
+	if got := char.ReferenceURLFor("1:1"); got != "gs://bucket/nagi-1x1.png" {
 		t.Errorf("ReferenceURLFor(1:1) = %q", got)
 	}
 }
@@ -260,18 +260,18 @@ func TestCharacterReferenceURLForFallsBackWhenAspectRatioMissing(t *testing.T) {
 	t.Parallel()
 
 	char := Character{
-		ID:           "tsumugi",
-		ReferenceURL: "gs://bucket/tsumugi-16x9.png",
+		ID:           "nagi",
+		ReferenceURL: "gs://bucket/nagi-16x9.png",
 		ReferenceURLs: map[string]string{
-			"9:16": "gs://bucket/tsumugi-9x16.png",
+			"9:16": "gs://bucket/nagi-9x16.png",
 		},
 	}
 
 	// No "4:3" entry, and no aspect ratio requested at all: both fall back to ReferenceURL.
-	if got := char.ReferenceURLFor("4:3"); got != "gs://bucket/tsumugi-16x9.png" {
+	if got := char.ReferenceURLFor("4:3"); got != "gs://bucket/nagi-16x9.png" {
 		t.Errorf("ReferenceURLFor(4:3) = %q, want fallback", got)
 	}
-	if got := char.ReferenceURLFor(""); got != "gs://bucket/tsumugi-16x9.png" {
+	if got := char.ReferenceURLFor(""); got != "gs://bucket/nagi-16x9.png" {
 		t.Errorf("ReferenceURLFor(\"\") = %q, want fallback", got)
 	}
 }
@@ -369,12 +369,12 @@ func TestNewCharactersValidation(t *testing.T) {
 		},
 		{
 			name:    "ID with surrounding whitespace",
-			list:    base(func(l []Character) { l[0].ID = " zundamon " }),
+			list:    base(func(l []Character) { l[0].ID = " sora " }),
 			wantErr: "character ID has leading or trailing whitespace",
 		},
 		{
 			name:    "case-insensitive duplicate ID",
-			list:    base(func(l []Character) { l[1].ID = "ZUNDAMON" }),
+			list:    base(func(l []Character) { l[1].ID = "SORA" }),
 			wantErr: "duplicate character ID",
 		},
 		{
@@ -416,7 +416,7 @@ func TestNewCharactersValidation(t *testing.T) {
 		{
 			name:    "unknown sheets kind",
 			list:    base(func(l []Character) { l[0].Sheets = map[string]string{"part": "gs://bucket/p.png"} }),
-			wantErr: `unknown sheets kind (id: zundamon, kind: "part"): use one of expressions, outfit, parts, parts2`,
+			wantErr: `unknown sheets kind (id: sora, kind: "part"): use one of expressions, outfit, parts, parts2`,
 		},
 		{
 			name:    "sheets empty URL",
