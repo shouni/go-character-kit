@@ -1,66 +1,24 @@
 [
   {
-    "id": "tsumugi",
-    "name": "Tsumugi",
-    "seed": 208222065,
-    "reference_url": "gs://ap-story/character-reference/tsumugi/default.png",
-    "reference_urls": {
-      "16:9": "gs://ap-story/character-reference/tsumugi/16x9.png",
-      "9:16": "gs://ap-story/character-reference/tsumugi/9x16.png",
-      "1:1": "gs://ap-story/character-reference/tsumugi/1x1.png"
-    },
+    "id": "sora",
+    "name": "Sora",
     "visual_cues": [
-      "short brownish-orange hair with a single high ponytail on her LEFT side — falling on the viewer's right when she faces the camera — that flows past the shoulder",
-      "bright light-blue eyes, energetic and cheerful expression",
-      "oversized mustard/khaki-yellow cardigan",
-      "exactly one black-and-magenta striped armband in total, worn on her RIGHT upper arm — the arm on the viewer's left when she faces the camera, and on the viewer's right when she is seen from behind",
-      "her LEFT sleeve is plain mustard-yellow along its whole length, a bare knit sleeve with no band, no stripe and no badge",
-      "exactly one cluster of pins in total, on the RIGHT side of her chest — a star-shaped pin, a small round badge with decorative (non-legible) text, and a round cat-face patch, the three sitting flat on the cardigan front near each other",
-      "the left side of her cardigan front is plain knit fabric, showing only the pocket",
-      "a few small colorful bandages on the jacket front",
-      "dark grey collared shirt with a yellow necktie",
-      "pink-and-black plaid pleated skirt",
-      "white loose socks, brown loafers, and one small bandage on a shin",
-      "strictly following the design from reference"
+      "a young adult with a calm expression",
+      "short light brown hair with side-swept bangs",
+      "dark blue eyes",
+      "plain navy jacket over a white shirt, grey trousers, white sneakers",
+      "clean line art, soft cel shading"
     ]
   },
   {
-    "id": "zundamon",
-    "name": "Zundamon",
-    "seed": 10000,
-    "reference_url": "gs://ap-story/character-reference/zundamon/default.png",
-    "reference_urls": {
-      "16:9": "gs://ap-story/character-reference/zundamon/16x9.png"
-    },
+    "id": "riku",
+    "name": "Riku",
     "visual_cues": [
-      "vibrant green bob-cut hair",
-      "two soybean-pod-shaped antenna ornaments sticking up from the head like rabbit ears",
-      "amber/orange round eyes",
-      "light green neck ribbon with a pink bow",
-      "white puff-sleeve blouse",
-      "olive-green suspender shorts overalls with pink round buttons, pink shorts underneath",
-      "green ankle boots with pink accents",
-      "large green soybean-pod-shaped tail",
-      "strictly following the design from reference"
-    ]
-  },
-  {
-    "id": "metan",
-    "name": "Metan",
-    "seed": 20000,
-    "reference_url": "gs://ap-story/character-reference/metan/default.png",
-    "reference_urls": {
-      "16:9": "gs://ap-story/character-reference/metan/16x9.png"
-    },
-    "visual_cues": [
-      "vibrant purple hair",
-      "massive twin-tails with spiral curls, tied high near the crown with white ribbon bows on both sides, same tie point and silhouette clearly visible from the front, side, and back",
-      "bright red eyes",
-      "white lace-trimmed dress with black corset-style front lacing and a black underskirt panel, ruffled white collar",
-      "red ribbon bow tie at the collar",
-      "white thigh-high stockings",
-      "black low-heel mary-jane shoes with red ribbon bow accents",
-      "strictly following the design from reference"
+      "a young adult with a bright smile",
+      "shoulder-length black hair tied at the back",
+      "brown eyes",
+      "yellow raincoat over a grey sweater, dark jeans, brown boots",
+      "clean line art, soft cel shading"
     ]
   }
 ]
